@@ -112,7 +112,6 @@ extension Easing {
         quintic(clamped((value - start) / (end - start)))
     }
 
-
     /// Evaluates the easing at `time` over `[start, start + duration]`, returning 0 before and 1 after.
     public func evaluated(at time: Scalar, from start: Scalar, over duration: Scalar) -> Scalar {
         guard time > start else { return 0 }
