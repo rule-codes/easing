@@ -28,7 +28,7 @@ extension Easing {
             guard fraction < 1 else { return 1 }
             var low: Scalar = 0
             var high: Scalar = 1
-            (0...Scalar.significandBitCount).forEach { _ in
+            for _ in 0...Scalar.significandBitCount {
                 let middle = (low + high) / 2
                 if Self.cubic(across.0, across.1, at: middle) < fraction { low = middle } else { high = middle }
             }
@@ -174,7 +174,7 @@ extension Easing {
     /// A value to a whole power, by multiplication alone.
     private static func raised(_ value: Scalar, to power: Cardinal) -> Scalar {
         var result: Scalar = 1
-        (0..<Int(bitPattern: power)).forEach { _ in result *= value }
+        for _ in 0..<Int(bitPattern: power) { result *= value }
         return result
     }
 }

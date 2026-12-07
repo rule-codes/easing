@@ -160,7 +160,7 @@ extension `Easing Tests` {
         func `An easing reversed is one minus its progress at the time left, and reversing twice is the easing up to rounding`() throws {
             let curve = try Easing<Double>.bezier(`Easing Tests`.timing(0.7, 0, 0.84, 0))
             for easing in [curve, .smooth, .power(3)] {
-                (0...16).forEach { step in
+                for step in 0...16 {
                     let elapsed = Double(step) / 4
                     #expect(easing.reversed.progress(elapsed, 4) == 1 - easing.progress(4 - elapsed, 4))
                     #expect(abs(easing.reversed.reversed.progress(elapsed, 4) - easing.progress(elapsed, 4)) < 1e-15)
@@ -173,7 +173,7 @@ extension `Easing Tests` {
             let easing = Easing<Double>.power(3)
             let symmetric = easing.symmetric
             #expect(symmetric.progress(2, 4) == 0.5)
-            (0...8).forEach { step in
+            for step in 0...8 {
                 let elapsed = Double(step) / 4
                 #expect(symmetric.progress(elapsed, 4) == easing.progress(2 * elapsed, 4) / 2)
                 #expect(abs(symmetric.progress(4 - elapsed, 4) - (1 - symmetric.progress(elapsed, 4))) < 1e-15)
@@ -202,7 +202,7 @@ extension `Easing Tests` {
             #expect(Easing<Double>.Slope.smootherstep(from: 0, to: 1, at: 1) == 0)
             #expect(Easing<Double>.Slope.smootherstep(from: 0, to: 1, at: -3) == 0)
             let step = 1e-6
-            (1..<16).forEach { index in
+            for index in 1..<16 {
                 let value = Double(index) / 16
                 let rise = Easing<Double>.smootherstep(from: 0, to: 1, at: value + step) - Easing<Double>.smootherstep(from: 0, to: 1, at: value - step)
                 #expect(abs(rise / (2 * step) - Easing<Double>.Slope.smootherstep(from: 0, to: 1, at: value)) < 1e-6)
