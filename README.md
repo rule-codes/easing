@@ -1,6 +1,6 @@
 # easing
 
-Use this package when something must go from start to end over a span of time along a chosen curve rather than straight, such as one step of an animation. Start from `Easing<Scalar>`, a function from the time elapsed and the segment's duration to progress, and mix your own values by that progress. Make one from a cubic Bézier timing curve with `.bezier(_:)` or, as four numbers, `.bezier(_:_:_:_:)`, from a `Spring` from swift-spring with `.spring(_:velocity:)` or, written in source, `.spring(frequency:ratio:)`, or name one with `.linear`, `.hold`, `.smooth`, `.smoother`, `.power(_:)` or `.power(real:)`. Turn any easing around with `reversed` or make it the same from both ends with `symmetric`. Nothing here keeps state between calls.
+Use this package when something must go from start to end over a span of time along a chosen curve rather than straight, such as one step of an animation. Start from `Easing<Scalar>`, a function from the time elapsed and the segment's duration to progress, and mix your own values by that progress. Make one from a cubic Bézier timing curve with `.bezier(_:)` or, as four numbers, `.bezier(_:_:_:_:)`, from a `Spring` from spring with `.spring(_:velocity:)` or, written in source, `.spring(frequency:ratio:)`, or name one with `.linear`, `.hold`, `.smooth`, `.smoother`, `.power(_:)` or `.power(real:)`. Turn any easing around with `reversed` or make it the same from both ends with `symmetric`. Nothing here keeps state between calls.
 
 ## Laws
 
