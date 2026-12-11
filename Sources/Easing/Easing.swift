@@ -36,7 +36,6 @@ extension Easing {
         })
     }
 
-    /// The cubic Bézier coordinate with end values 0 and 1 and the two control values given, by de Casteljau.
     private static func cubic(_ first: Scalar, _ second: Scalar, at parameter: Scalar) -> Scalar {
         let rest = 1 - parameter
         let start = first * parameter
@@ -52,11 +51,6 @@ extension Easing where Scalar: Exponential.`Protocol` & Trigonometry.Circular {
         return Self { elapsed, _ in 1 - spring.displacement(at: elapsed, from: start) }
     }
 
-    /// The spring easing of a spring with a natural frequency and a damping ratio, as `Spring(frequency:ratio:)`.
-    ///
-    /// For numbers written in source: a frequency that is not positive and finite, or a ratio that is negative
-    /// or not finite, traps. A spring built at run time goes through `Spring(frequency:ratio:)`, which throws,
-    /// and ``spring(_:velocity:)``.
     public static func spring(frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) -> Self {
         do throws(Spring<Scalar>.Error) {
             return spring(try Spring(frequency: frequency, ratio: ratio), velocity: velocity)
@@ -67,11 +61,6 @@ extension Easing where Scalar: Exponential.`Protocol` & Trigonometry.Circular {
 }
 
 extension Easing {
-    /// The timing curve through (0, 0), (`x1`, `y1`), (`x2`, `y2`) and (1, 1), the four numbers a cubic
-    /// Bézier timing function is written with.
-    ///
-    /// For numbers written in source: an inner x outside 0…1 or an inner y that is not finite traps. A curve
-    /// built at run time goes through ``bezier(_:)``, which throws.
     public static func bezier(_ x1: Scalar, _ y1: Scalar, _ x2: Scalar, _ y2: Scalar) -> Self {
         let curve = Bezier(start: Point(x: 0, y: 0), control1: Point(x: x1, y: y1), control2: Point(x: x2, y: y2), end: Point(x: 1, y: 1))
         do throws(Error) {
@@ -81,7 +70,6 @@ extension Easing {
         }
     }
 
-    /// Level at both ends: 3u² − 2u³ of the fraction u.
     public static var smooth: Self {
         Self(fraction: { fraction in
             let u = clamped(fraction)
@@ -89,51 +77,39 @@ extension Easing {
         })
     }
 
-    /// Named cubic-Bézier timing curves.
     public static var stroke: Self { .bezier(0.35, 0, 0.45, 1) }
     public static var glide: Self { .bezier(0.42, 0, 0.58, 1) }
     public static var settle: Self { .bezier(0.16, 1, 0.3, 1) }
     public static var depart: Self { .bezier(0.5, 0, 0.75, 0.6) }
 
-    /// Smooth Hermite interpolation over `start...end` at `value`, clamped to 0...1.
     public static func smoothstep(from start: Scalar, to end: Scalar, at value: Scalar) -> Scalar {
         let u = clamped((value - start) / (end - start))
         return u * u * (3 - 2 * u)
     }
 
-    /// Level at both ends with no jolt: 6u⁵ − 15u⁴ + 10u³ of the fraction u, whose speed and acceleration are
-    /// both zero at 0 and at 1.
     public static var smoother: Self {
         Self(fraction: { fraction in quintic(clamped(fraction)) })
     }
 
-    /// ``smoother`` over `start...end` at `value`: 0 at or before `start`, 1 at or after `end`.
     public static func smootherstep(from start: Scalar, to end: Scalar, at value: Scalar) -> Scalar {
         quintic(clamped((value - start) / (end - start)))
     }
 
-    /// Evaluates the easing at `time` over `[start, start + duration]`, returning 0 before and 1 after.
     public func evaluated(at time: Scalar, from start: Scalar, over duration: Scalar) -> Scalar {
         guard time > start else { return 0 }
         guard time < start + duration else { return 1 }
         return progress(time - start, duration)
     }
 
-    /// Clamps `value` to `range`.
     public static func clamped(_ value: Scalar, to range: ClosedRange<Scalar> = 0...1) -> Scalar {
         Swift.min(Swift.max(value, range.lowerBound), range.upperBound)
     }
 
-    /// The fraction to a whole power of at least one, by multiplication alone: slow to start for a power
-    /// above one. ``reversed`` of it is quick to start and ``symmetric`` slow at both ends.
     public static func power(_ exponent: Cardinal) -> Self {
         precondition(exponent >= 1, "An easing's power is at least one")
         return Self(fraction: { fraction in raised(clamped(fraction), to: exponent) })
     }
 
-    /// The fraction to a power above zero, whole or not: slow to start above one and quick to start below
-    /// it. Unlike ``power(_:)`` it goes through the exponential and the logarithm, so its bits may differ
-    /// between platforms. A power that is not positive and finite traps.
     public static func power(real exponent: Scalar) -> Self where Scalar: Exponential.`Protocol` {
         precondition(exponent > 0 && exponent.isFinite, "An easing's power is positive and finite")
         return Self(fraction: { fraction in
@@ -144,15 +120,11 @@ extension Easing {
         })
     }
 
-    /// The easing played backwards: one minus its progress at the time left, the progress a segment
-    /// needs to retrace this one's values from its end to its start.
     public var reversed: Self {
         let progress = progress
         return Self { elapsed, duration in 1 - progress(duration - elapsed, duration) }
     }
 
-    /// This easing over the first half of the duration and its ``reversed`` over the second, each squeezed
-    /// into its half: one half at the middle, and the same shape seen from either end.
     public var symmetric: Self {
         let progress = progress
         return Self { elapsed, duration in
@@ -161,17 +133,14 @@ extension Easing {
         }
     }
 
-    /// The fraction held to 0…1.
     private static func clamped(_ fraction: Scalar) -> Scalar {
         Swift.min(Swift.max(fraction, 0), 1)
     }
 
-    /// 6u⁵ − 15u⁴ + 10u³, by multiplication alone.
     private static func quintic(_ u: Scalar) -> Scalar {
         u * u * u * (u * (u * 6 - 15) + 10)
     }
 
-    /// A value to a whole power, by multiplication alone.
     private static func raised(_ value: Scalar, to power: Cardinal) -> Scalar {
         var result: Scalar = 1
         for _ in 0..<Int(bitPattern: power) { result *= value }
@@ -180,7 +149,6 @@ extension Easing {
 }
 
 extension Easing where Scalar: Exponential.`Protocol` {
-    /// Gaussian bell curve centered at `center` with scale `width`: exp(-((time - center) / width)²).
     public static func gaussian(at time: Scalar, center: Scalar, width: Scalar) -> Scalar {
         let offset = (time - center) / width
         return Scalar.exp(-offset * offset)
@@ -188,10 +156,6 @@ extension Easing where Scalar: Exponential.`Protocol` {
 }
 
 extension Easing where Scalar: Trigonometry.Circular {
-    /// A pulse once a period: the positive half of the sine of the time's share of the period, to a whole
-    /// power of at least one. It is 0 for the second half of each period and, the higher the power, for more
-    /// of the first, and 1 at a quarter period. A period that is not positive and finite, or a power below
-    /// one, traps.
     public static func pulse(at time: Scalar, period: Scalar, power: Cardinal) -> Scalar {
         precondition(period > 0 && period.isFinite, "A pulse's period is positive and finite")
         precondition(power >= 1, "A pulse's power is at least one")
