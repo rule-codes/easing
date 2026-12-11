@@ -1,26 +1,6 @@
-public import Easing
+import Easing
 import Foundation
 import Testing
-
-extension Double: @retroactive Exponential.`Protocol` {
-    public static func exp(_ x: Double) -> Double { Foundation.exp(x) }
-    public static func expm1(_ x: Double) -> Double { Foundation.expm1(x) }
-    public static func exp2(_ x: Double) -> Double { Foundation.exp2(x) }
-    public static func log(_ x: Double) -> Double { Foundation.log(x) }
-    public static func log1p(_ x: Double) -> Double { Foundation.log1p(x) }
-    public static func log2(_ x: Double) -> Double { Foundation.log2(x) }
-    public static func log10(_ x: Double) -> Double { Foundation.log10(x) }
-}
-
-extension Double: @retroactive Trigonometry.Circular {
-    public static func sin(_ x: Double) -> Double { Foundation.sin(x) }
-    public static func cos(_ x: Double) -> Double { Foundation.cos(x) }
-    public static func tan(_ x: Double) -> Double { Foundation.tan(x) }
-    public static func asin(_ x: Double) -> Double { Foundation.asin(x) }
-    public static func acos(_ x: Double) -> Double { Foundation.acos(x) }
-    public static func atan(_ x: Double) -> Double { Foundation.atan(x) }
-    public static func atan2(_ y: Double, _ x: Double) -> Double { Foundation.atan2(y, x) }
-}
 
 enum `Easing Tests` {}
 
