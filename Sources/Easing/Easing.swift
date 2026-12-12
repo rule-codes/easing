@@ -11,8 +11,10 @@ extension Easing {
         self.progress = { elapsed, duration in curve(elapsed / duration) }
     }
 
-    public static var linear: Self { Self(fraction: { $0 }) }
+    @inlinable
+    public static var linear: Self { Self { elapsed, duration in elapsed / duration } }
 
+    @inlinable
     public static var hold: Self { Self { _, _ in 0 } }
 
     public static func bezier(_ curve: Bezier<Point<2, Scalar>>) throws(Error) -> Self {
@@ -23,7 +25,12 @@ extension Easing {
         let up = (points[1].y, points[2].y)
         guard across.0 >= 0, across.0 <= 1, across.1 >= 0, across.1 <= 1 else { throw .monotone }
         guard up.0.isFinite, up.1.isFinite else { throw .endpoints }
-        return Self(fraction: { fraction in
+        return timing(across: across, up: up)
+    }
+
+    private static func timing(across: (Scalar, Scalar), up: (Scalar, Scalar)) -> Self {
+        Self { elapsed, duration in
+            let fraction = elapsed / duration
             guard fraction > 0 else { return 0 }
             guard fraction < 1 else { return 1 }
             var low: Scalar = 0
@@ -33,7 +40,7 @@ extension Easing {
                 if Self.cubic(across.0, across.1, at: middle) < fraction { low = middle } else { high = middle }
             }
             return Self.cubic(up.0, up.1, at: (low + high) / 2)
-        })
+        }
     }
 
     private static func cubic(_ first: Scalar, _ second: Scalar, at parameter: Scalar) -> Scalar {
@@ -62,19 +69,19 @@ extension Easing where Scalar: Exponential.`Protocol` & Trigonometry.Circular {
 
 extension Easing {
     public static func bezier(_ x1: Scalar, _ y1: Scalar, _ x2: Scalar, _ y2: Scalar) -> Self {
-        let curve = Bezier(start: Point(x: 0, y: 0), control1: Point(x: x1, y: y1), control2: Point(x: x2, y: y2), end: Point(x: 1, y: 1))
-        do throws(Error) {
-            return try bezier(curve)
-        } catch {
-            preconditionFailure("A timing curve's inner x lies in 0...1 and its inner y is finite")
-        }
+        precondition(
+            x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && y1.isFinite && y2.isFinite,
+            "A timing curve's inner x lies in 0...1 and its inner y is finite"
+        )
+        return timing(across: (x1, x2), up: (y1, y2))
     }
 
+    @inlinable
     public static var smooth: Self {
-        Self(fraction: { fraction in
-            let u = clamped(fraction)
+        Self { elapsed, duration in
+            let u = clamped(elapsed / duration)
             return u * u * (3 - 2 * u)
-        })
+        }
     }
 
     public static var stroke: Self { .bezier(0.35, 0, 0.45, 1) }
@@ -87,8 +94,9 @@ extension Easing {
         return u * u * (3 - 2 * u)
     }
 
+    @inlinable
     public static var smoother: Self {
-        Self(fraction: { fraction in quintic(clamped(fraction)) })
+        Self { elapsed, duration in quintic(clamped(elapsed / duration)) }
     }
 
     public static func smootherstep(from start: Scalar, to end: Scalar, at value: Scalar) -> Scalar {
@@ -107,17 +115,17 @@ extension Easing {
 
     public static func power(_ exponent: Cardinal) -> Self {
         precondition(exponent >= 1, "An easing's power is at least one")
-        return Self(fraction: { fraction in raised(clamped(fraction), to: exponent) })
+        return Self { elapsed, duration in raised(clamped(elapsed / duration), to: exponent) }
     }
 
     public static func power(real exponent: Scalar) -> Self where Scalar: Exponential.`Protocol` {
         precondition(exponent > 0 && exponent.isFinite, "An easing's power is positive and finite")
-        return Self(fraction: { fraction in
-            let u = clamped(fraction)
+        return Self { elapsed, duration in
+            let u = clamped(elapsed / duration)
             guard u > 0 else { return 0 }
             guard u < 1 else { return 1 }
             return Scalar.exp(exponent * Scalar.log(u))
-        })
+        }
     }
 
     public var reversed: Self {
@@ -133,11 +141,13 @@ extension Easing {
         }
     }
 
-    private static func clamped(_ fraction: Scalar) -> Scalar {
+    @usableFromInline
+    static func clamped(_ fraction: Scalar) -> Scalar {
         Swift.min(Swift.max(fraction, 0), 1)
     }
 
-    private static func quintic(_ u: Scalar) -> Scalar {
+    @usableFromInline
+    static func quintic(_ u: Scalar) -> Scalar {
         u * u * u * (u * (u * 6 - 15) + 10)
     }
 
