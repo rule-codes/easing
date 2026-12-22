@@ -37,6 +37,18 @@
         }
 
         @Test
+        func `Easing power keeps its real exponent by hand`() {
+            Self.record("Easing.power(real:)", expected: 1) { Benchmark.consume(Easing<Double>.power(real: 2.5)) }
+        }
+
+        @Test
+        func `Easing spring keeps its spring and start by hand`() {
+            Self.record("Easing.spring(frequency:ratio:velocity:)", expected: 1) {
+                Benchmark.consume(Easing<Double>.spring(frequency: 2, ratio: 0.5, velocity: 1))
+            }
+        }
+
+        @Test
         func `Easing reversed keeps its curve by hand`() {
             Self.record("Easing.reversed", expected: 1) { Benchmark.consume(Self.easing.reversed) }
         }
