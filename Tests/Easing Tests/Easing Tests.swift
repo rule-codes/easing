@@ -166,6 +166,45 @@ extension `Easing Tests` {
     @Suite
     struct Additions {
         @Test
+        func `The named curves start at zero and end at one, settle ahead of the clock, depart behind it and glide halfway at half time`() {
+            for easing in [Easing<Double>.stroke, .glide, .settle, .depart] {
+                #expect(easing.progress(0, 1) == 0 && easing.progress(1, 1) == 1)
+                #expect((0..<32).allSatisfy { easing.progress(Double($0), 32) <= easing.progress(Double($0 + 1), 32) })
+            }
+            #expect((1..<32).allSatisfy { Easing<Double>.settle.progress(Double($0), 32) > Double($0) / 32 })
+            #expect((1..<32).allSatisfy { Easing<Double>.depart.progress(Double($0), 32) < Double($0) / 32 })
+            #expect(abs(Easing<Double>.glide.progress(1, 2) - 0.5) < 1e-12)
+            #expect(Easing<Double>.stroke.progress(1, 4) < 0.25 && Easing<Double>.stroke.progress(3, 4) > 0.75)
+        }
+
+        @Test
+        func `The smoothstep between two values is the cubic of the fraction, held at both ends`() {
+            #expect(Easing<Double>.smoothstep(from: 2, to: 6, at: 3) == 0.15625)
+            #expect(Easing<Double>.smoothstep(from: 2, to: 6, at: 4) == 0.5)
+            #expect(Easing<Double>.smoothstep(from: 2, to: 6, at: 1) == 0)
+            #expect(Easing<Double>.smoothstep(from: 2, to: 6, at: 7) == 1)
+        }
+
+        @Test
+        func `An easing evaluated at a time is zero until its start, its progress within, and one from its end`() {
+            let easing = Easing<Double>.linear
+            #expect(easing.evaluated(at: 1, from: 2, over: 4) == 0)
+            #expect(easing.evaluated(at: 2, from: 2, over: 4) == 0)
+            #expect(easing.evaluated(at: 3, from: 2, over: 4) == 0.25)
+            #expect(easing.evaluated(at: 6, from: 2, over: 4) == 1)
+            #expect(easing.evaluated(at: 9, from: 2, over: 4) == 1)
+        }
+
+        @Test
+        func `A value clamped to a range stays in it, and to none in particular stays from zero to one`() {
+            #expect(Easing<Double>.clamped(-1) == 0)
+            #expect(Easing<Double>.clamped(0.3) == 0.3)
+            #expect(Easing<Double>.clamped(2) == 1)
+            #expect(Easing<Double>.clamped(0, to: 0.05...0.95) == 0.05)
+            #expect(Easing<Double>.clamped(1, to: 0.05...0.95) == 0.95)
+        }
+
+        @Test
         func `The smoother easing is the quintic, level at both ends, and its slope is its derivative`() {
             let smoother = Easing<Double>.smoother
             #expect(smoother.progress(0, 1) == 0 && smoother.progress(1, 1) == 1)

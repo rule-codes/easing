@@ -1,5 +1,5 @@
 extension Easing {
-    public enum Error: Swift::Error, Equatable, Sendable {
+    public enum Error: Swift::Error, Equatable {
         case degree
         case endpoints
         case monotone

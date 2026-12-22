@@ -158,13 +158,6 @@ extension Easing {
     }
 }
 
-extension Easing where Scalar: Exponential.`Protocol` {
-    public static func gaussian(at time: Scalar, center: Scalar, width: Scalar) -> Scalar {
-        let offset = (time - center) / width
-        return Scalar.exp(-offset * offset)
-    }
-}
-
 extension Easing where Scalar: Trigonometry.Circular {
     public static func pulse(at time: Scalar, period: Scalar, power: Cardinal) -> Scalar {
         precondition(period > 0 && period.isFinite, "A pulse's period is positive and finite")
