@@ -49,6 +49,21 @@
         }
 
         @Test
+        func `Easing bezier keeps its inner points by hand`() {
+            Self.record("Easing.bezier(_:_:_:_:)", expected: 1) {
+                Benchmark.consume(Easing<Double>.bezier(0.25, 0.1, 0.25, 1))
+            }
+        }
+
+        @Test
+        func `Easing spring keeps a given spring and its start by hand`() throws {
+            let spring = try Spring<Double>(frequency: 2, ratio: 0.5)
+            Self.record("Easing.spring(_:velocity:)", expected: 1) {
+                Benchmark.consume(Easing<Double>.spring(spring, velocity: 1))
+            }
+        }
+
+        @Test
         func `Easing reversed keeps its curve by hand`() {
             Self.record("Easing.reversed", expected: 1) { Benchmark.consume(Self.easing.reversed) }
         }
