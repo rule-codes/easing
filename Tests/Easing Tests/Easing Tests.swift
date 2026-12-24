@@ -166,6 +166,14 @@ extension `Easing Tests` {
     @Suite
     struct Additions {
         @Test
+        func `A gaussian is one at its center, one over e a width away on either side, and fades beyond`() {
+            #expect(Easing<Double>.gaussian(at: 3, center: 3, width: 2) == 1)
+            #expect(abs(Easing<Double>.gaussian(at: 5, center: 3, width: 2) - Foundation.exp(-1)) < 1e-12)
+            #expect(abs(Easing<Double>.gaussian(at: 1, center: 3, width: 2) - Foundation.exp(-1)) < 1e-12)
+            #expect(Easing<Double>.gaussian(at: 9, center: 3, width: 2) < 1e-3)
+        }
+
+        @Test
         func `The named curves start at zero and end at one, settle ahead of the clock, depart behind it and glide halfway at half time`() {
             for easing in [Easing<Double>.stroke, .glide, .settle, .depart] {
                 #expect(easing.progress(0, 1) == 0 && easing.progress(1, 1) == 1)
