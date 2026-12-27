@@ -101,7 +101,7 @@ extension `Easing Tests` {
         @Test
         func `A spring easing from frequency and ratio is the easing of that spring`() throws {
             let spring = try Spring(frequency: 12.0, ratio: 0.4)
-            let short = Easing<Double>.spring(frequency: 12, ratio: 0.4, velocity: 3)
+            let short = try Easing<Double>.spring(frequency: 12, ratio: 0.4, velocity: 3)
             let long = Easing<Double>.spring(spring, velocity: 3)
             #expect([0, 0.05, 0.3, 2].allSatisfy { short.progress($0, 1) == long.progress($0, 1) })
         }
@@ -237,13 +237,14 @@ extension `Easing Tests` {
         }
 
         @Test
-        func `A real power is the fraction to that power, held at both ends`() {
-            let root = Easing<Double>.power(real: 1.5)
+        func `A real power is the fraction to that power, held at both ends`() throws {
+            let root = try Easing<Double>.power(real: 1.5)
             #expect(root.progress(0, 1) == 0 && root.progress(1, 1) == 1)
             #expect(root.progress(-1, 1) == 0 && root.progress(2, 1) == 1)
             #expect(abs(root.progress(1, 4) - 0.125) < 1e-12)
-            #expect((0...32).allSatisfy { abs(Easing<Double>.power(real: 3).progress(Double($0), 32) - Easing<Double>.power(3).progress(Double($0), 32)) < 1e-12 })
-            #expect(abs(Easing<Double>.power(real: 0.5).progress(1, 4) - 0.5) < 1e-12)
+            let cube = try Easing<Double>.power(real: 3)
+            #expect((0...32).allSatisfy { abs(cube.progress(Double($0), 32) - Easing<Double>.power(3).progress(Double($0), 32)) < 1e-12 })
+            #expect(try abs(Easing<Double>.power(real: 0.5).progress(1, 4) - 0.5) < 1e-12)
         }
 
         @Test
@@ -255,6 +256,81 @@ extension `Easing Tests` {
             #expect(abs(Easing<Double>.pulse(at: 1, period: 12, power: 2) - 0.25) < 1e-12)
             #expect(abs(Easing<Double>.pulse(at: 5, period: 4, power: 3) - Easing<Double>.pulse(at: 1, period: 4, power: 3)) < 1e-12)
             #expect(Easing<Double>.pulse(at: 0.5, period: 4, power: 8) < Easing<Double>.pulse(at: 0.5, period: 4, power: 2))
+        }
+    }
+}
+
+extension `Easing Tests` {
+    @Suite
+    struct Edges {
+        private static let exponents: [Double] = [0, -1, .nan, .infinity]
+
+        @Test
+        func `A real power that is not positive and finite is refused`() {
+            for exponent in Self.exponents {
+                #expect(throws: Easing<Double>.Error.exponent) { try Easing<Double>.power(real: exponent) }
+            }
+        }
+
+        @Test
+        func `A spring easing refuses the frequency and the ratio that a spring refuses`() {
+            #expect(throws: Spring<Double>.Error.stiffness) { try Easing<Double>.spring(frequency: 0, ratio: 0.5) }
+            #expect(throws: Spring<Double>.Error.damping) { try Easing<Double>.spring(frequency: 12, ratio: -1) }
+        }
+
+        @Test
+        func `The zeroth power is one everywhere`() {
+            #expect([-1, 0, 0.5, 1, 2].allSatisfy { Easing<Double>.power(0).progress($0, 1) == 1 })
+            #expect(Easing<Double>.pulse(at: 3, period: 4, power: 0) == 1)
+        }
+
+        @Test
+        func `The greatest power is one at the end and zero before it`() {
+            let step = Easing<Double>.power(Cardinal(UInt.max))
+            #expect(step.progress(1, 1) == 1)
+            #expect(step.progress(0.999, 1) == 0)
+        }
+
+        @Test
+        func `A power is the product of that many fractions`() {
+            for exponent in 1...40 as ClosedRange<UInt> {
+                let easing = Easing<Double>.power(Cardinal(exponent))
+                for step in 0...16 {
+                    let fraction = Double(step) / 16
+                    let product = (0..<exponent).reduce(1.0) { result, _ in result * fraction }
+                    #expect(abs(easing.progress(fraction, 1) - product) <= 1e-14 * product)
+                }
+            }
+        }
+
+        @Test
+        func `A pulse of a negative period is the pulse of its mirrored time, and one without a period has no value`() {
+            #expect(Easing<Double>.pulse(at: -1, period: -4, power: 2) == 1)
+            #expect(Easing<Double>.pulse(at: 1, period: -4, power: 2) == 0)
+            #expect(Easing<Double>.pulse(at: 1, period: .infinity, power: 2) == 0)
+            #expect(Easing<Double>.pulse(at: 1, period: 0, power: 2).isNaN)
+        }
+
+        @Test
+        func `An inner point may stand on the first or the last moment`() {
+            let step = Easing<Double>.bezier(0, 1, 1, 0)
+            #expect(step.progress(0, 1) == 0 && step.progress(1, 1) == 1)
+            #expect(abs(step.progress(1, 2) - 0.5) < 1e-12)
+        }
+
+        @Test
+        func `An evaluated easing leaves its own ends to zero and one`() {
+            let half = Easing<Double> { _, _ in 0.5 }
+            #expect(half.evaluated(at: 2, from: 2, over: 4) == 0)
+            #expect(half.evaluated(at: 3, from: 2, over: 4) == 0.5)
+            #expect(half.evaluated(at: 6, from: 2, over: 4) == 1)
+        }
+
+        @Test
+        func `The second half of a symmetric easing starts at the middle`() {
+            let half = Easing<Double> { _, _ in 0.5 }.symmetric
+            #expect(half.progress(1.75, 4) == 0.25)
+            #expect(half.progress(2, 4) == 0.75)
         }
     }
 }

@@ -35,7 +35,9 @@ extension Easing {
             guard fraction < 1 else { return 1 }
             var low: Scalar = 0
             var high: Scalar = 1
-            for _ in 0...Scalar.significandBitCount {
+            var bits = Scalar.significandBitCount
+            while bits >= 0 {
+                bits -= 1
                 let middle = (low + high) / 2
                 if Self.cubic(across.0, across.1, at: middle) < fraction { low = middle } else { high = middle }
             }
@@ -44,7 +46,7 @@ extension Easing {
     }
 
     private static func cubic(_ first: Scalar, _ second: Scalar, at parameter: Scalar) -> Scalar {
-        let rest = 1 - parameter
+        let rest = (1 as Scalar) - parameter
         let start = first * parameter
         let middle = first * rest + second * parameter
         let end = second * rest + parameter
@@ -55,43 +57,35 @@ extension Easing {
 extension Easing where Scalar: Exponential.`Protocol` & Trigonometry.Circular {
     public static func spring(_ spring: Spring<Scalar>, velocity: Scalar = 0) -> Self {
         let start = Spring<Scalar>.State(displacement: 1, velocity: -velocity)
-        return Self { elapsed, _ in 1 - spring.displacement(at: elapsed, from: start) }
+        return Self { elapsed, _ in (1 as Scalar) - spring.displacement(at: elapsed, from: start) }
     }
 
-    public static func spring(frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) -> Self {
-        do throws(Spring<Scalar>.Error) {
-            return spring(try Spring(frequency: frequency, ratio: ratio), velocity: velocity)
-        } catch {
-            preconditionFailure("A spring's frequency is positive and finite and its damping ratio finite and not negative")
-        }
+    public static func spring(frequency: Scalar, ratio: Scalar, velocity: Scalar = 0) throws(Spring<Scalar>.Error) -> Self {
+        spring(try Spring(frequency: frequency, ratio: ratio), velocity: velocity)
     }
 }
 
 extension Easing {
-    public static func bezier(_ x1: Scalar, _ y1: Scalar, _ x2: Scalar, _ y2: Scalar) -> Self {
-        precondition(
-            x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && y1.isFinite && y2.isFinite,
-            "A timing curve's inner x lies in 0...1 and its inner y is finite"
-        )
-        return timing(across: (x1, x2), up: (y1, y2))
+    public static func bezier(_ x1: Interval.Unit<Scalar>, _ y1: Scalar, _ x2: Interval.Unit<Scalar>, _ y2: Scalar) -> Self {
+        timing(across: (x1.underlying, x2.underlying), up: (y1, y2))
     }
 
     @inlinable
     public static var smooth: Self {
         Self { elapsed, duration in
             let u = clamped(elapsed / duration)
-            return u * u * (3 - 2 * u)
+            return u * u * ((3 as Scalar) - (u + u))
         }
     }
 
-    public static var stroke: Self { .bezier(0.35, 0, 0.45, 1) }
-    public static var glide: Self { .bezier(0.42, 0, 0.58, 1) }
-    public static var settle: Self { .bezier(0.16, 1, 0.3, 1) }
-    public static var depart: Self { .bezier(0.5, 0, 0.75, 0.6) }
+    public static var stroke: Self { timing(across: (0.35, 0.45), up: (0, 1)) }
+    public static var glide: Self { timing(across: (0.42, 0.58), up: (0, 1)) }
+    public static var settle: Self { timing(across: (0.16, 0.3), up: (1, 1)) }
+    public static var depart: Self { timing(across: (0.5, 0.75), up: (0, 0.6)) }
 
     public static func smoothstep(from start: Scalar, to end: Scalar, at value: Scalar) -> Scalar {
         let u = clamped((value - start) / (end - start))
-        return u * u * (3 - 2 * u)
+        return u * u * ((3 as Scalar) - (u + u))
     }
 
     @inlinable
@@ -114,30 +108,30 @@ extension Easing {
     }
 
     public static func power(_ exponent: Cardinal) -> Self {
-        precondition(exponent >= 1, "An easing's power is at least one")
-        return Self { elapsed, duration in raised(clamped(elapsed / duration), to: exponent) }
+        Self { elapsed, duration in raised(clamped(elapsed / duration), to: exponent) }
     }
 
-    public static func power(real exponent: Scalar) -> Self where Scalar: Exponential.`Protocol` {
-        precondition(exponent > 0 && exponent.isFinite, "An easing's power is positive and finite")
+    public static func power(real exponent: Scalar) throws(Error) -> Self where Scalar: Exponential.`Protocol` {
+        guard exponent > 0, exponent.isFinite else { throw .exponent }
         return Self { elapsed, duration in
             let u = clamped(elapsed / duration)
             guard u > 0 else { return 0 }
-            guard u < 1 else { return 1 }
             return Scalar.exp(exponent * Scalar.log(u))
         }
     }
 
     public var reversed: Self {
         let progress = progress
-        return Self { elapsed, duration in 1 - progress(duration - elapsed, duration) }
+        return Self { elapsed, duration in (1 as Scalar) - progress(duration - elapsed, duration) }
     }
 
     public var symmetric: Self {
         let progress = progress
         return Self { elapsed, duration in
-            guard 2 * elapsed >= duration else { return progress(2 * elapsed, duration) / 2 }
-            return 1 - progress(2 * (duration - elapsed), duration) / 2
+            let doubled = elapsed + elapsed
+            guard doubled >= duration else { return progress(doubled, duration) / 2 }
+            let left = duration - elapsed
+            return (1 as Scalar) - progress(left + left, duration) / 2
         }
     }
 
@@ -148,12 +142,24 @@ extension Easing {
 
     @usableFromInline
     static func quintic(_ u: Scalar) -> Scalar {
-        u * u * u * (u * (u * 6 - 15) + 10)
+        u * u * u * (u * (u * (6 as Scalar) - (15 as Scalar)) + (10 as Scalar))
     }
 
     private static func raised(_ value: Scalar, to power: Cardinal) -> Scalar {
-        var result: Scalar = 1
-        for _ in 0..<Int(bitPattern: power) { result *= value }
+        var rest = UInt(power)
+        guard rest > 0 else { return 1 }
+        var square = value
+        while rest & 1 == 0 {
+            square *= square
+            rest >>= 1
+        }
+        var result = square
+        rest >>= 1
+        while rest > 0 {
+            square *= square
+            if rest & 1 == 1 { result *= square }
+            rest >>= 1
+        }
         return result
     }
 }
@@ -167,9 +173,7 @@ extension Easing where Scalar: Exponential.`Protocol` {
 
 extension Easing where Scalar: Trigonometry.Circular {
     public static func pulse(at time: Scalar, period: Scalar, power: Cardinal) -> Scalar {
-        precondition(period > 0 && period.isFinite, "A pulse's period is positive and finite")
-        precondition(power >= 1, "A pulse's power is at least one")
-        let wave = Scalar.sin(2 * Scalar.pi * time / period)
+        let wave = Scalar.sin((Scalar.pi + Scalar.pi) * time / period)
         return raised(Swift.max(wave, 0), to: power)
     }
 }

@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/Easing/Easing.Slope.swift Easing.Slope.smootherstep comparison",
+    "digest": "19d5277a2a7b90e4",
+    "claim": "unnoticeable",
+    "reason": "The two forms differ only where u is exactly 1. There rest is 1 - u, which is 0, so the product under the guard is 0, the value the guard returns. u is finite there, so end - start is neither 0 nor NaN and the division keeps the 0.",
+    "writer": 9698
+  }
+]
