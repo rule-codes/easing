@@ -286,7 +286,7 @@ extension `Easing Tests` {
 
         @Test
         func `The greatest power is one at the end and zero before it`() {
-            let step = Easing<Double>.power(Cardinal(UInt.max))
+            let step = Easing<Double>.power(Cardinal.max)
             #expect(step.progress(1, 1) == 1)
             #expect(step.progress(0.999, 1) == 0)
         }
